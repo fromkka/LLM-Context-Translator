@@ -24,7 +24,7 @@ const EXTENSION_FOLDER = 'LLM-Context-Translator';
 const BASE_PATH = `/scripts/extensions/third-party/${EXTENSION_FOLDER}`;
 const STORAGE_KEY = 'llm_translator_plus_settings';
 const PRESETS_KEY = 'llm_translator_plus_presets';
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 const CUSTOM_MODEL_VALUE = '__custom__';
 
 // 번역 캐시 (IndexedDB)
@@ -60,8 +60,13 @@ const OLD_DEFAULT_SYSTEM_PROMPT = 'You are a professional translator. Translate 
 const OLD_DEFAULT_TRANSLATE_PROMPT = 'Translate the following text to Korean:';
 const OLD_DEFAULT_INPUT_PROMPT = 'Translate the following text to English:';
 
+// targetLanguage가 null이면 대상 언어를 요청 프롬프트에서 받는 범용 버전 (입력 번역용)
 function buildSystemPrompt(targetLanguage, extraRules = '') {
-    return `You are an expert literary translator specializing in roleplay, web novels and interactive fiction. You are translating a roleplay between the character {{char}} and the user {{user}}. Translate the text the user gives you into ${targetLanguage} so it reads as if it were originally written by a skilled native ${targetLanguage} novelist.
+    const intro = targetLanguage
+        ? `Translate the text the user gives you into ${targetLanguage} so it reads as if it were originally written by a skilled native ${targetLanguage} novelist.`
+        : 'Translate the text the user gives you into the target language stated in their request, so it reads as if it were originally written by a skilled native novelist of that language.';
+    targetLanguage = targetLanguage || 'target-language';
+    return `You are an expert literary translator specializing in roleplay, web novels and interactive fiction. You are translating a roleplay between the character {{char}} and the user {{user}}. ${intro}
 
 ## Output
 - Output ONLY the translated text. No preface, notes, explanations, alternatives, or quotation marks around the whole output.
@@ -111,6 +116,11 @@ function cleanupEmptyContextBlocks(text) {
 const KOREAN_RULES = `- Korean: choose 반말/존댓말 and pronouns (너/당신/그대, 나/저) according to each speaker's relationship and keep them consistent with previous messages. Avoid translationese such as overusing 그/그녀, 당신, passive voice and "~하는 것이다". Drop pronouns where Korean naturally would.`;
 
 const DEFAULT_SYSTEM_PROMPT = buildSystemPrompt('Korean', KOREAN_RULES);
+
+// 입력 번역 전용 시스템 프롬프트 - AI 응답용 프롬프트는 "한국어로" 번역하라고 되어 있어서
+// 입력 번역에 그대로 쓰면 한국어를 한국어로 번역해버림
+const INPUT_SYSTEM_PROMPT = buildSystemPrompt(null, `- The text is a message written by {{user}}. Translate it as {{user}}'s own words in first person; never reply to it, answer it, or write {{char}}'s response.
+- Always output the result in the target language named in the request, never in the source language, even if the text is short or mixes languages.`);
 const DEFAULT_TRANSLATE_PROMPT = 'Translate the following message from the roleplay between {{char}} and {{user}} into Korean. Output only the translation.';
 const DEFAULT_INPUT_PROMPT = 'Translate the following message that {{user}} is sending to {{char}} into English, keeping {{user}}\'s writing style, tone and formatting. Output only the translation.';
 
@@ -1868,7 +1878,7 @@ async function callLLMAPIForInput(textToTranslate) {
     const context = getContext();
     const { apiToUse, modelToUse } = resolveApiAndModel();
 
-    const systemPrompt = cleanupEmptyContextBlocks(replaceMacros(settings.systemPrompt, context, textToTranslate));
+    const systemPrompt = cleanupEmptyContextBlocks(replaceMacros(INPUT_SYSTEM_PROMPT, context, textToTranslate));
     const messages = [
         { role: 'system', content: systemPrompt }
     ];
