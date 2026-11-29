@@ -1,0 +1,12 @@
+{
+    "display_name": "LLM 번역기 Plus",
+    "loading_order": 10,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "LLM Translator Plus",
+    "version": "1.4.0",
+    "description": "LLM 번역기 기반 확장판. 페르소나, 캐릭터 설정, 채팅 히스토리를 활용한 컨텍스트 기반 지능형 번역.",
+    "auto_update": false
+}

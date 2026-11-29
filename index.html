@@ -1,0 +1,480 @@
+<div class="bw-settings">
+    <div class="inline-drawer">
+        <div class="inline-drawer-toggle inline-drawer-header">
+            <b>LLM 번역기 Plus</b>
+            <div class="bw-header-actions">
+                <button class="bw-theme-toggle" id="bw-theme-toggle" title="테마 전환">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+            </div>
+        </div>
+
+        <div class="inline-drawer-content">
+            <!-- 탭 네비게이션 -->
+            <div class="bw-tabs">
+                <button class="bw-tab active" data-tab="general">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>기본</span>
+                </button>
+                <button class="bw-tab" data-tab="context">
+                    <i class="fa-solid fa-brain"></i>
+                    <span>컨텍스트</span>
+                </button>
+                <button class="bw-tab" data-tab="api">
+                    <i class="fa-solid fa-server"></i>
+                    <span>API</span>
+                </button>
+                <button class="bw-tab" data-tab="prompt">
+                    <i class="fa-solid fa-message"></i>
+                    <span>프롬프트</span>
+                </button>
+            </div>
+
+            <!-- 기본 설정 탭 -->
+            <div class="bw-tab-content active" data-tab="general">
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-power-off"></i>
+                        <span>기본 설정</span>
+                    </div>
+
+                    <div class="bw-toggle-group">
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-toggle-on"></i>
+                                <div>
+                                    <div class="bw-toggle-text">확장 활성화</div>
+                                    <div class="bw-toggle-desc">번역 기능을 켜거나 끕니다</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-enabled" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-bolt"></i>
+                                <div>
+                                    <div class="bw-toggle-text">새 메시지 자동 번역</div>
+                                    <div class="bw-toggle-desc">AI 응답 생성 시 자동으로 번역</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-auto-translate">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item" id="bw-auto-translate-user-wrapper">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-user-pen"></i>
+                                <div>
+                                    <div class="bw-toggle-text">유저 메시지 자동 번역</div>
+                                    <div class="bw-toggle-desc">유저 입력 메시지도 자동으로 번역</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-auto-translate-user">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-image"></i>
+                                <div>
+                                    <div class="bw-toggle-text">이미지 생성 완료 후 자동 번역</div>
+                                    <div class="bw-toggle-desc">AutoPic 이미지 생성 완료 시 해당 메시지 자동 번역</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-auto-translate-after-image-gen">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-icons"></i>
+                                <div>
+                                    <div class="bw-toggle-text">번역 버튼 표시</div>
+                                    <div class="bw-toggle-desc">메시지 옆에 번역 버튼 표시</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-show-translate-btn" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-volume-high"></i>
+                                <div>
+                                    <div class="bw-toggle-text">번역 완료 알림음</div>
+                                    <div class="bw-toggle-desc">백그라운드에서 번역 완료 시 알림음</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-play-sound">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-eye"></i>
+                        <span>표시 설정</span>
+                    </div>
+
+                    <div class="bw-select-group">
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-layer-group"></i> 번역 표시 모드</label>
+                            <select id="bw-display-mode">
+                                <option value="replace">번역문만 표시</option>
+                                <option value="both">원문 + 번역문 함께</option>
+                                <option value="folded">접기 모드 (클릭으로 펼침)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 액션 버튼 -->
+                <div class="bw-btn-group">
+                    <button class="bw-btn bw-btn-primary" id="bw-translate-all">
+                        <i class="fa-solid fa-language"></i> 전체 번역
+                    </button>
+                    <button class="bw-btn bw-btn-secondary" id="bw-clear-translations">
+                        <i class="fa-solid fa-eraser"></i> 번역 초기화
+                    </button>
+                </div>
+
+                <div class="bw-divider"></div>
+
+                <div class="bw-btn-group">
+                    <button class="bw-btn bw-btn-secondary" id="bw-export-settings">
+                        <i class="fa-solid fa-download"></i> 설정 내보내기
+                    </button>
+                    <button class="bw-btn bw-btn-secondary" id="bw-import-settings">
+                        <i class="fa-solid fa-upload"></i> 설정 불러오기
+                    </button>
+                    <input type="file" id="bw-import-file" class="bw-file-input" accept=".json">
+                </div>
+            </div>
+
+            <!-- 컨텍스트 설정 탭 -->
+            <div class="bw-tab-content" data-tab="context">
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-brain"></i>
+                        <span>컨텍스트 설정</span>
+                        <span class="bw-badge bw-badge-primary">번역 품질 향상</span>
+                    </div>
+
+                    <div class="bw-toggle-group">
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-user"></i>
+                                <div>
+                                    <div class="bw-toggle-text">유저 페르소나 포함</div>
+                                    <div class="bw-toggle-desc">번역 시 사용자 설정을 참조</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-include-persona" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-id-card"></i>
+                                <div>
+                                    <div class="bw-toggle-text">캐릭터 설명 포함</div>
+                                    <div class="bw-toggle-desc">캐릭터 정보로 맥락에 맞는 번역</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-include-char-desc" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-comments"></i>
+                                <div>
+                                    <div class="bw-toggle-text">채팅 히스토리 포함</div>
+                                    <div class="bw-toggle-desc">이전 대화 내용을 참조</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-include-history" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-list-ol"></i>
+                                <div>
+                                    <div class="bw-toggle-text">히스토리 메시지 수</div>
+                                    <div class="bw-toggle-desc">참조할 이전 메시지 개수</div>
+                                </div>
+                            </div>
+                            <div class="bw-number-input">
+                                <input type="number" id="bw-history-count" min="0" max="100" value="10">
+                                <span>개</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API 설정 탭 -->
+            <div class="bw-tab-content" data-tab="api">
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-plug"></i>
+                        <span>API 연결</span>
+                    </div>
+
+                    <div class="bw-select-group">
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-cloud"></i> 번역 API</label>
+                            <select id="bw-api-provider">
+                                <option value="default">기본 (현재 설정)</option>
+                                <option value="openai">OpenAI</option>
+                                <option value="claude">Claude</option>
+                                <option value="makersuite">Google AI Studio</option>
+                                <option value="vertexai">Google Vertex AI</option>
+                                <option value="openrouter">OpenRouter</option>
+                                <option value="cohere">Cohere</option>
+                                <option value="deepseek">DeepSeek</option>
+                                <option value="groq">Groq</option>
+                                <option value="custom">OpenAI 호환 (커스텀)</option>
+                            </select>
+                        </div>
+
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-robot"></i> 모델</label>
+                            <select id="bw-api-model">
+                                <option value="default">기본 (현재 모델)</option>
+                            </select>
+                        </div>
+
+                        <div class="bw-select-item" id="bw-custom-model-wrapper" style="display:none;">
+                            <label><i class="fa-solid fa-keyboard"></i> 모델 ID 직접 입력</label>
+                            <div class="bw-inline-row">
+                                <input type="text" id="bw-custom-model" class="bw-text-input" list="bw-custom-model-list" placeholder="예: gpt-4o-mini, deepseek/deepseek-chat" autocomplete="off">
+                                <button class="bw-btn bw-btn-secondary bw-btn-sm" id="bw-fetch-models" title="엔드포인트의 /models 목록 불러오기" style="display:none;">
+                                    <i class="fa-solid fa-rotate"></i>
+                                </button>
+                            </div>
+                            <datalist id="bw-custom-model-list"></datalist>
+                        </div>
+                    </div>
+
+                    <div class="bw-select-group" id="bw-custom-api-wrapper" style="display:none; margin-top: 12px;">
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-link"></i> 엔드포인트 URL</label>
+                            <input type="text" id="bw-custom-url" class="bw-text-input" placeholder="예: http://localhost:5000/v1 (비우면 실리태번 Custom 설정 사용)">
+                        </div>
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-key"></i> API 키 (선택)</label>
+                            <input type="password" id="bw-custom-key" class="bw-text-input" placeholder="비우면 실리태번에 저장된 Custom 키 사용" autocomplete="off">
+                        </div>
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-heading"></i> 추가 헤더 (YAML, 선택)</label>
+                            <textarea id="bw-custom-headers" class="bw-text-input" rows="2" placeholder="X-Custom-Header: value"></textarea>
+                        </div>
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-code"></i> 추가 바디 파라미터 (YAML, 선택)</label>
+                            <textarea id="bw-custom-body" class="bw-text-input" rows="2" placeholder="top_p: 0.9"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>생성 파라미터</span>
+                    </div>
+
+                    <div class="bw-toggle-group">
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-gauge-high"></i>
+                                <div>
+                                    <div class="bw-toggle-text">최대 토큰</div>
+                                    <div class="bw-toggle-desc">0 = 제한 없음</div>
+                                </div>
+                            </div>
+                            <div class="bw-number-input">
+                                <input type="number" id="bw-max-tokens" min="0" max="8000" value="1000">
+                            </div>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-temperature-half"></i>
+                                <div>
+                                    <div class="bw-toggle-text">Temperature</div>
+                                    <div class="bw-toggle-desc">낮을수록 일관성 있는 번역</div>
+                                </div>
+                            </div>
+                            <div class="bw-number-input">
+                                <input type="number" id="bw-temperature" min="0" max="2" step="0.1" value="0.3">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 프롬프트 설정 탭 -->
+            <div class="bw-tab-content" data-tab="prompt">
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-bookmark"></i>
+                        <span>프롬프트 프리셋</span>
+                    </div>
+
+                    <div class="bw-select-group">
+                        <div class="bw-select-item">
+                            <label><i class="fa-solid fa-list"></i> 프리셋 선택</label>
+                            <select id="bw-preset-select">
+                                <option value="">-- 프리셋 선택 --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bw-btn-group" style="margin-top: 8px;">
+                        <button class="bw-btn bw-btn-primary bw-btn-sm" id="bw-preset-apply">
+                            <i class="fa-solid fa-check"></i> 적용
+                        </button>
+                        <button class="bw-btn bw-btn-secondary bw-btn-sm" id="bw-preset-save">
+                            <i class="fa-solid fa-floppy-disk"></i> 현재 저장
+                        </button>
+                        <button class="bw-btn bw-btn-secondary bw-btn-sm" id="bw-preset-delete">
+                            <i class="fa-solid fa-trash"></i> 삭제
+                        </button>
+                    </div>
+
+                    <div class="bw-btn-group" style="margin-top: 8px;">
+                        <button class="bw-btn bw-btn-secondary bw-btn-sm" id="bw-preset-export">
+                            <i class="fa-solid fa-download"></i> 내보내기
+                        </button>
+                        <button class="bw-btn bw-btn-secondary bw-btn-sm" id="bw-preset-import">
+                            <i class="fa-solid fa-upload"></i> 가져오기
+                        </button>
+                        <input type="file" id="bw-preset-import-file" class="bw-file-input" accept=".json" style="display:none;">
+                    </div>
+                </div>
+
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-code"></i>
+                        <span>사용 가능한 매크로</span>
+                    </div>
+                    <div class="bw-macro-list" id="bw-macro-list" style="font-size: 0.85em; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px;">
+                        <!-- 동적으로 업데이트됨 -->
+                    </div>
+                </div>
+
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>AI 응답 번역</span>
+                    </div>
+
+                    <div class="bw-textarea-group">
+                        <div class="bw-textarea-header">
+                            <label><i class="fa-solid fa-cog"></i> 시스템 프롬프트</label>
+                            <button class="bw-btn bw-btn-secondary bw-btn-sm" id="bw-reset-prompt">
+                                <i class="fa-solid fa-rotate-left"></i> 초기화
+                            </button>
+                        </div>
+                        <textarea id="bw-system-prompt" rows="4" placeholder="번역 AI의 역할을 정의하세요...">You are a professional translator. Translate the given text naturally and accurately while preserving the original tone, style, and meaning. Consider the character descriptions and conversation context provided for better translation quality.</textarea>
+                    </div>
+
+                    <div class="bw-textarea-group">
+                        <div class="bw-textarea-header">
+                            <label><i class="fa-solid fa-language"></i> 채팅 번역 프롬프트</label>
+                        </div>
+                        <textarea id="bw-translate-prompt" rows="2" placeholder="AI 응답 번역 지시...">Translate the following text to Korean:</textarea>
+                    </div>
+                </div>
+
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-keyboard"></i>
+                        <span>입력 번역</span>
+                    </div>
+
+                    <div class="bw-toggle-group">
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                <div>
+                                    <div class="bw-toggle-text">입력창 번역 버튼</div>
+                                    <div class="bw-toggle-desc">입력창에 번역 버튼 추가</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-show-input-btn">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bw-textarea-group" style="margin-top: 12px;">
+                        <div class="bw-textarea-header">
+                            <label><i class="fa-solid fa-arrow-right-arrow-left"></i> 입력 번역 프롬프트</label>
+                        </div>
+                        <textarea id="bw-input-translate-prompt" rows="2" placeholder="사용자 입력을 영어로 번역...">Translate the following text to English:</textarea>
+                    </div>
+                </div>
+
+                <div class="bw-section">
+                    <div class="bw-section-title">
+                        <i class="fa-solid fa-robot"></i>
+                        <span>프리필 설정</span>
+                    </div>
+
+                    <div class="bw-toggle-group">
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
+                                <i class="fa-solid fa-play"></i>
+                                <div>
+                                    <div class="bw-toggle-text">프리필 사용</div>
+                                    <div class="bw-toggle-desc">AI 응답 시작 부분 미리 채우기</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-prefill-enabled">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bw-textarea-group" style="margin-top: 12px;">
+                        <div class="bw-textarea-header">
+                            <label><i class="fa-solid fa-message"></i> 프리필 내용</label>
+                        </div>
+                        <textarea id="bw-prefill-content" rows="2" placeholder="프리필 텍스트...">Understood. Here is the translation:</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 버전 정보 -->
+            <div class="bw-version">
+                LLM 번역기 Plus v1.4.0
+            </div>
+        </div>
+    </div>
+</div>
