@@ -24,7 +24,7 @@ const EXTENSION_FOLDER = 'LLM-Context-Translator';
 const BASE_PATH = `/scripts/extensions/third-party/${EXTENSION_FOLDER}`;
 const STORAGE_KEY = 'llm_translator_plus_settings';
 const PRESETS_KEY = 'llm_translator_plus_presets';
-const VERSION = '1.5.0';
+const VERSION = '1.5.1';
 const CUSTOM_MODEL_VALUE = '__custom__';
 
 // 번역 캐시 (IndexedDB)
@@ -61,7 +61,7 @@ const OLD_DEFAULT_TRANSLATE_PROMPT = 'Translate the following text to Korean:';
 const OLD_DEFAULT_INPUT_PROMPT = 'Translate the following text to English:';
 
 function buildSystemPrompt(targetLanguage, extraRules = '') {
-    return `You are an expert literary translator specializing in roleplay, web novels and interactive fiction. Translate the text the user gives you into ${targetLanguage} so it reads as if it were originally written by a skilled native ${targetLanguage} novelist.
+    return `You are an expert literary translator specializing in roleplay, web novels and interactive fiction. You are translating a roleplay between the character {{char}} and the user {{user}}. Translate the text the user gives you into ${targetLanguage} so it reads as if it were originally written by a skilled native ${targetLanguage} novelist.
 
 ## Output
 - Output ONLY the translated text. No preface, notes, explanations, alternatives, or quotation marks around the whole output.
@@ -69,7 +69,7 @@ function buildSystemPrompt(targetLanguage, extraRules = '') {
 
 ## Fidelity and style
 - Preserve meaning, nuance, tone, register and emotional intensity. Prefer natural phrasing over literal word-for-word translation.
-- Keep each character's voice consistent: formality level, speech habits, dialect, verbal tics and how they address others. Infer relationships from the character info and previous conversation.
+- Keep each character's voice consistent: formality level, speech habits, dialect, verbal tics and how they address others. Infer how {{char}} and {{user}} relate to each other from the character info, persona and previous conversation below.
 - Render onomatopoeia, interjections, idioms and jokes with natural ${targetLanguage} equivalents.
 - This is fiction. Translate mature, violent or explicit content faithfully, without censoring, softening or adding anything.
 - Keep names consistent with the reference context; do not translate a name differently from one message to the next.${extraRules ? '\n' + extraRules : ''}
@@ -80,22 +80,47 @@ function buildSystemPrompt(targetLanguage, extraRules = '') {
 - Leave HTML/XML tags and their attributes, URLs, {{macros}}, variables and code untouched. Translate only the human-readable text between tags.
 
 ## Reference context
-Character descriptions, the user persona and previous conversation are provided for reference only. Use them to understand names, relationships and tone. Never translate or output them.`;
+The blocks below are for reference only. Use them to understand names, relationships, speech styles and tone. Never translate or output them.
+
+<character name="{{char}}">
+{{char_description}}
+
+Personality: {{char_personality}}
+</character>
+
+<user_persona name="{{user}}">
+{{persona}}
+</user_persona>
+
+<previous_conversation>
+{{chat_history}}
+</previous_conversation>`;
+}
+
+// 비활성화된 컨텍스트로 비어버린 참고 블록 정리
+function cleanupEmptyContextBlocks(text) {
+    if (!text) return text;
+    return String(text)
+        .replace(/^Personality:[ \t]*$/gm, '')
+        .replace(/<(character|user_persona|previous_conversation)\b[^>]*>\s*<\/\1>/g, '')
+        .replace(/\n\s*\n(<\/(?:character|user_persona|previous_conversation)>)/g, '\n$1')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
 }
 
 const KOREAN_RULES = `- Korean: choose 반말/존댓말 and pronouns (너/당신/그대, 나/저) according to each speaker's relationship and keep them consistent with previous messages. Avoid translationese such as overusing 그/그녀, 당신, passive voice and "~하는 것이다". Drop pronouns where Korean naturally would.`;
 
 const DEFAULT_SYSTEM_PROMPT = buildSystemPrompt('Korean', KOREAN_RULES);
-const DEFAULT_TRANSLATE_PROMPT = 'Translate the following text into Korean. Output only the translation.';
-const DEFAULT_INPUT_PROMPT = 'Translate the following text into English, keeping my writing style, tone and formatting. Output only the translation.';
+const DEFAULT_TRANSLATE_PROMPT = 'Translate the following message from the roleplay between {{char}} and {{user}} into Korean. Output only the translation.';
+const DEFAULT_INPUT_PROMPT = 'Translate the following message that {{user}} is sending to {{char}} into English, keeping {{user}}\'s writing style, tone and formatting. Output only the translation.';
 
 // === 내장 언어 프리셋 ===
 const BUILTIN_PRESETS = {
     '[기본] 영어 ↔ 한국어': {
         systemPrompt: buildSystemPrompt('Korean', KOREAN_RULES + `
 - Source is English: restructure sentences into natural Korean word order instead of mirroring English syntax. Convert English honorifics/titles (Mr., Lady, Sir) into fitting Korean forms.`),
-        translatePrompt: 'Translate the following English text into Korean. Output only the translation.',
-        inputTranslatePrompt: 'Translate the following text into natural, fluent English that matches the tone of the story, keeping my writing style and formatting. Output only the translation.',
+        translatePrompt: 'Translate the following English message from the roleplay between {{char}} and {{user}} into Korean. Output only the translation.',
+        inputTranslatePrompt: 'Translate the following message that {{user}} is sending to {{char}} into natural, fluent English that matches the tone of the story, keeping {{user}}\'s writing style and formatting. Output only the translation.',
         prefillEnabled: false,
         prefillContent: '',
     },
@@ -103,8 +128,8 @@ const BUILTIN_PRESETS = {
         systemPrompt: buildSystemPrompt('Korean', KOREAN_RULES + `
 - Source is Chinese: write Chinese personal and place names in their Korean Sino-Korean reading (e.g., 林黛玉 → 임대옥) unless the context clearly uses another form, and stay consistent. Translate 成语 and wuxia/xianxia terms (江湖, 师兄, 丹田 등) into natural Korean equivalents commonly used in Korean web novels (강호, 사형, 단전).
 - Chinese status panels, labels and tables between tags: translate the visible text only, keep the markup.`),
-        translatePrompt: 'Translate the following Chinese text into Korean. Output only the translation.',
-        inputTranslatePrompt: 'Translate the following text into natural, fluent Simplified Chinese that matches the tone of the story, keeping my writing style and formatting. Output only the translation.',
+        translatePrompt: 'Translate the following Chinese message from the roleplay between {{char}} and {{user}} into Korean. Output only the translation.',
+        inputTranslatePrompt: 'Translate the following message that {{user}} is sending to {{char}} into natural, fluent Simplified Chinese that matches the tone of the story, keeping {{user}}\'s writing style and formatting. Output only the translation.',
         prefillEnabled: false,
         prefillContent: '',
     },
@@ -112,8 +137,8 @@ const BUILTIN_PRESETS = {
         systemPrompt: buildSystemPrompt('Korean', KOREAN_RULES + `
 - Source is Japanese: map keigo/casual speech to 존댓말/반말 faithfully. Keep honorific suffixes (-さん, -ちゃん, -先輩) as natural Korean (씨, -짱, 선배) or keep them in transliteration when the nuance matters; be consistent.
 - Write Japanese names in standard Korean transliteration (e.g., 佐藤 → 사토). Render sound effects and 語尾 quirks (~だぞ, ~ですわ, ~のじゃ) as Korean speech styles with an equivalent character feel.`),
-        translatePrompt: 'Translate the following Japanese text into Korean. Output only the translation.',
-        inputTranslatePrompt: 'Translate the following text into natural, fluent Japanese that matches the tone of the story, keeping my writing style and formatting. Output only the translation.',
+        translatePrompt: 'Translate the following Japanese message from the roleplay between {{char}} and {{user}} into Korean. Output only the translation.',
+        inputTranslatePrompt: 'Translate the following message that {{user}} is sending to {{char}} into natural, fluent Japanese that matches the tone of the story, keeping {{user}}\'s writing style and formatting. Output only the translation.',
         prefillEnabled: false,
         prefillContent: '',
     },
@@ -696,7 +721,7 @@ function buildContextMessages(context, textToTranslate, messageId = -1) {
         }
     }
 
-    messages.push({ role: 'system', content: systemContent });
+    messages.push({ role: 'system', content: cleanupEmptyContextBlocks(systemContent) });
 
     const translatePrompt = replaceMacros(settings.translatePrompt, context, textToTranslate, messageId);
     const translateRequest = `${translatePrompt}\n\n${textToTranslate}`;
@@ -1843,7 +1868,7 @@ async function callLLMAPIForInput(textToTranslate) {
     const context = getContext();
     const { apiToUse, modelToUse } = resolveApiAndModel();
 
-    const systemPrompt = replaceMacros(settings.systemPrompt, context, textToTranslate);
+    const systemPrompt = cleanupEmptyContextBlocks(replaceMacros(settings.systemPrompt, context, textToTranslate));
     const messages = [
         { role: 'system', content: systemPrompt }
     ];
@@ -1903,24 +1928,15 @@ function updateMacroList() {
     html += '<code>{{char}}</code> 캐릭터 이름 &nbsp;|&nbsp;';
     html += '<code>{{user}}</code> 유저 이름';
 
-    const conditionalMacros = [];
-
-    if (settings.includeCharDescription) {
-        conditionalMacros.push('<code>{{char_description}}</code> 캐릭터 설명');
-        conditionalMacros.push('<code>{{char_personality}}</code> 캐릭터 성격');
-    }
-
-    if (settings.includePersona) {
-        conditionalMacros.push('<code>{{persona}}</code> 유저 페르소나');
-    }
-
-    if (settings.includeChatHistory) {
-        conditionalMacros.push('<code>{{chat_history}}</code> 채팅 히스토리');
-    }
-
-    if (conditionalMacros.length > 0) {
-        html += '<br>' + conditionalMacros.join(' &nbsp;|&nbsp; ');
-    }
+    // 컨텍스트 탭에서 끈 항목은 빈 값으로 치환됨 (기본 프롬프트에서는 해당 블록이 자동 제거)
+    const off = (enabled) => (enabled ? '' : ' <i style="opacity:.6">(꺼짐)</i>');
+    const conditionalMacros = [
+        `<code>{{char_description}}</code> 캐릭터 설명${off(settings.includeCharDescription)}`,
+        `<code>{{char_personality}}</code> 캐릭터 성격${off(settings.includeCharDescription)}`,
+        `<code>{{persona}}</code> 유저 페르소나${off(settings.includePersona)}`,
+        `<code>{{chat_history}}</code> 채팅 히스토리${off(settings.includeChatHistory)}`,
+    ];
+    html += '<br>' + conditionalMacros.join(' &nbsp;|&nbsp; ');
 
     $macroList.html(html);
 }
