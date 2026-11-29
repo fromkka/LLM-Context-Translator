@@ -98,6 +98,20 @@
 
                         <div class="bw-toggle-item">
                             <div class="bw-toggle-label">
+                                <i class="fa-solid fa-code"></i>
+                                <div>
+                                    <div class="bw-toggle-text">코드블록 / HTML 보호</div>
+                                    <div class="bw-toggle-desc">코드블록·HTML(JS-Slash-Runner 등)은 번역하지 않고 그대로 유지</div>
+                                </div>
+                            </div>
+                            <label class="bw-switch">
+                                <input type="checkbox" id="bw-protect-code" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="bw-toggle-item">
+                            <div class="bw-toggle-label">
                                 <i class="fa-solid fa-icons"></i>
                                 <div>
                                     <div class="bw-toggle-text">번역 버튼 표시</div>
@@ -399,14 +413,14 @@
                                 <i class="fa-solid fa-rotate-left"></i> 초기화
                             </button>
                         </div>
-                        <textarea id="bw-system-prompt" rows="4" placeholder="번역 AI의 역할을 정의하세요...">You are a professional translator. Translate the given text naturally and accurately while preserving the original tone, style, and meaning. Consider the character descriptions and conversation context provided for better translation quality.</textarea>
+                        <textarea id="bw-system-prompt" rows="4" placeholder="번역 AI의 역할을 정의하세요..."></textarea>
                     </div>
 
                     <div class="bw-textarea-group">
                         <div class="bw-textarea-header">
                             <label><i class="fa-solid fa-language"></i> 채팅 번역 프롬프트</label>
                         </div>
-                        <textarea id="bw-translate-prompt" rows="2" placeholder="AI 응답 번역 지시...">Translate the following text to Korean:</textarea>
+                        <textarea id="bw-translate-prompt" rows="2" placeholder="AI 응답 번역 지시..."></textarea>
                     </div>
                 </div>
 
@@ -436,7 +450,7 @@
                         <div class="bw-textarea-header">
                             <label><i class="fa-solid fa-arrow-right-arrow-left"></i> 입력 번역 프롬프트</label>
                         </div>
-                        <textarea id="bw-input-translate-prompt" rows="2" placeholder="사용자 입력을 영어로 번역...">Translate the following text to English:</textarea>
+                        <textarea id="bw-input-translate-prompt" rows="2" placeholder="사용자 입력을 영어로 번역..."></textarea>
                     </div>
                 </div>
 
@@ -473,7 +487,7 @@
 
             <!-- 버전 정보 -->
             <div class="bw-version">
-                LLM 번역기 Plus v1.4.0
+                LLM 번역기 Plus v1.5.0
             </div>
         </div>
     </div>

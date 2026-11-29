@@ -24,7 +24,7 @@ const EXTENSION_FOLDER = 'LLM-Context-Translator';
 const BASE_PATH = `/scripts/extensions/third-party/${EXTENSION_FOLDER}`;
 const STORAGE_KEY = 'llm_translator_plus_settings';
 const PRESETS_KEY = 'llm_translator_plus_presets';
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const CUSTOM_MODEL_VALUE = '__custom__';
 
 // 번역 캐시 (IndexedDB)
@@ -55,6 +55,74 @@ function normalizeProvider(provider) {
     return provider;
 }
 
+// === 기본 프롬프트 ===
+const OLD_DEFAULT_SYSTEM_PROMPT = 'You are a professional translator. Translate the given text naturally and accurately while preserving the original tone, style, and meaning. Consider the character descriptions and conversation context provided for better translation quality.';
+const OLD_DEFAULT_TRANSLATE_PROMPT = 'Translate the following text to Korean:';
+const OLD_DEFAULT_INPUT_PROMPT = 'Translate the following text to English:';
+
+function buildSystemPrompt(targetLanguage, extraRules = '') {
+    return `You are an expert literary translator specializing in roleplay, web novels and interactive fiction. Translate the text the user gives you into ${targetLanguage} so it reads as if it were originally written by a skilled native ${targetLanguage} novelist.
+
+## Output
+- Output ONLY the translated text. No preface, notes, explanations, alternatives, or quotation marks around the whole output.
+- Translate the entire text. Never summarize, skip, continue the story, or reply to it as a character.
+
+## Fidelity and style
+- Preserve meaning, nuance, tone, register and emotional intensity. Prefer natural phrasing over literal word-for-word translation.
+- Keep each character's voice consistent: formality level, speech habits, dialect, verbal tics and how they address others. Infer relationships from the character info and previous conversation.
+- Render onomatopoeia, interjections, idioms and jokes with natural ${targetLanguage} equivalents.
+- This is fiction. Translate mature, violent or explicit content faithfully, without censoring, softening or adding anything.
+- Keep names consistent with the reference context; do not translate a name differently from one message to the next.${extraRules ? '\n' + extraRules : ''}
+
+## Formatting (strict)
+- Keep the exact structure: line breaks, blank lines, paragraph order, markdown (*actions*, **bold**, _italics_, > quotes, lists, headings) and quotation-mark style around dialogue.
+- Placeholders like [[CODE_0]] stand for code/HTML that must not change. Copy them exactly, each on its own line, in the same position.
+- Leave HTML/XML tags and their attributes, URLs, {{macros}}, variables and code untouched. Translate only the human-readable text between tags.
+
+## Reference context
+Character descriptions, the user persona and previous conversation are provided for reference only. Use them to understand names, relationships and tone. Never translate or output them.`;
+}
+
+const KOREAN_RULES = `- Korean: choose 반말/존댓말 and pronouns (너/당신/그대, 나/저) according to each speaker's relationship and keep them consistent with previous messages. Avoid translationese such as overusing 그/그녀, 당신, passive voice and "~하는 것이다". Drop pronouns where Korean naturally would.`;
+
+const DEFAULT_SYSTEM_PROMPT = buildSystemPrompt('Korean', KOREAN_RULES);
+const DEFAULT_TRANSLATE_PROMPT = 'Translate the following text into Korean. Output only the translation.';
+const DEFAULT_INPUT_PROMPT = 'Translate the following text into English, keeping my writing style, tone and formatting. Output only the translation.';
+
+// === 내장 언어 프리셋 ===
+const BUILTIN_PRESETS = {
+    '[기본] 영어 ↔ 한국어': {
+        systemPrompt: buildSystemPrompt('Korean', KOREAN_RULES + `
+- Source is English: restructure sentences into natural Korean word order instead of mirroring English syntax. Convert English honorifics/titles (Mr., Lady, Sir) into fitting Korean forms.`),
+        translatePrompt: 'Translate the following English text into Korean. Output only the translation.',
+        inputTranslatePrompt: 'Translate the following text into natural, fluent English that matches the tone of the story, keeping my writing style and formatting. Output only the translation.',
+        prefillEnabled: false,
+        prefillContent: '',
+    },
+    '[기본] 중국어 ↔ 한국어': {
+        systemPrompt: buildSystemPrompt('Korean', KOREAN_RULES + `
+- Source is Chinese: write Chinese personal and place names in their Korean Sino-Korean reading (e.g., 林黛玉 → 임대옥) unless the context clearly uses another form, and stay consistent. Translate 成语 and wuxia/xianxia terms (江湖, 师兄, 丹田 등) into natural Korean equivalents commonly used in Korean web novels (강호, 사형, 단전).
+- Chinese status panels, labels and tables between tags: translate the visible text only, keep the markup.`),
+        translatePrompt: 'Translate the following Chinese text into Korean. Output only the translation.',
+        inputTranslatePrompt: 'Translate the following text into natural, fluent Simplified Chinese that matches the tone of the story, keeping my writing style and formatting. Output only the translation.',
+        prefillEnabled: false,
+        prefillContent: '',
+    },
+    '[기본] 일본어 ↔ 한국어': {
+        systemPrompt: buildSystemPrompt('Korean', KOREAN_RULES + `
+- Source is Japanese: map keigo/casual speech to 존댓말/반말 faithfully. Keep honorific suffixes (-さん, -ちゃん, -先輩) as natural Korean (씨, -짱, 선배) or keep them in transliteration when the nuance matters; be consistent.
+- Write Japanese names in standard Korean transliteration (e.g., 佐藤 → 사토). Render sound effects and 語尾 quirks (~だぞ, ~ですわ, ~のじゃ) as Korean speech styles with an equivalent character feel.`),
+        translatePrompt: 'Translate the following Japanese text into Korean. Output only the translation.',
+        inputTranslatePrompt: 'Translate the following text into natural, fluent Japanese that matches the tone of the story, keeping my writing style and formatting. Output only the translation.',
+        prefillEnabled: false,
+        prefillContent: '',
+    },
+};
+
+function getPreset(name) {
+    return promptPresets[name] || BUILTIN_PRESETS[name] || null;
+}
+
 // === 기본 설정 ===
 function getDefaultSettings() {
     return {
@@ -75,9 +143,10 @@ function getDefaultSettings() {
         customBody: '',
         maxTokens: 1000,
         temperature: 0.3,
-        systemPrompt: `You are a professional translator. Translate the given text naturally and accurately while preserving the original tone, style, and meaning. Consider the character descriptions and conversation context provided for better translation quality.`,
-        translatePrompt: 'Translate the following text to Korean:',
-        inputTranslatePrompt: 'Translate the following text to English:',
+        systemPrompt: DEFAULT_SYSTEM_PROMPT,
+        translatePrompt: DEFAULT_TRANSLATE_PROMPT,
+        inputTranslatePrompt: DEFAULT_INPUT_PROMPT,
+        protectCode: true,
         prefillEnabled: false,
         prefillContent: 'Understood. Here is the translation:',
         showInputBtn: false,
@@ -97,6 +166,10 @@ function loadSettings() {
             const parsed = JSON.parse(saved);
             const merged = { ...getDefaultSettings(), ...parsed };
             merged.apiProvider = normalizeProvider(merged.apiProvider);
+            // 예전 기본 프롬프트를 그대로 쓰고 있으면 새 기본값으로 교체
+            if (merged.systemPrompt === OLD_DEFAULT_SYSTEM_PROMPT) merged.systemPrompt = DEFAULT_SYSTEM_PROMPT;
+            if (merged.translatePrompt === OLD_DEFAULT_TRANSLATE_PROMPT) merged.translatePrompt = DEFAULT_TRANSLATE_PROMPT;
+            if (merged.inputTranslatePrompt === OLD_DEFAULT_INPUT_PROMPT) merged.inputTranslatePrompt = DEFAULT_INPUT_PROMPT;
             return merged;
         }
     } catch (error) {
@@ -151,12 +224,12 @@ function getPresetData() {
 }
 
 function applyPreset(presetName) {
-    if (!promptPresets[presetName]) {
+    const preset = getPreset(presetName);
+    if (!preset) {
         showToast('프리셋을 찾을 수 없습니다.', 'error');
         return;
     }
 
-    const preset = promptPresets[presetName];
     saveSettings({
         systemPrompt: preset.systemPrompt || getDefaultSettings().systemPrompt,
         translatePrompt: preset.translatePrompt || getDefaultSettings().translatePrompt,
@@ -189,6 +262,10 @@ function saveCurrentAsPreset(presetName) {
 }
 
 function deletePreset(presetName) {
+    if (BUILTIN_PRESETS[presetName] && !promptPresets[presetName]) {
+        showToast('기본 프리셋은 삭제할 수 없습니다.', 'warning');
+        return;
+    }
     if (!promptPresets[presetName]) return;
 
     delete promptPresets[presetName];
@@ -277,9 +354,19 @@ function updatePresetList() {
     $select.empty();
     $select.append('<option value="">-- 프리셋 선택 --</option>');
 
-    Object.keys(promptPresets).sort().forEach(name => {
-        $select.append(`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`);
+    const $builtin = $('<optgroup label="기본 언어 프리셋"></optgroup>');
+    Object.keys(BUILTIN_PRESETS).forEach(name => {
+        if (promptPresets[name]) return;
+        $builtin.append($('<option>').val(name).text(name));
     });
+    $select.append($builtin);
+
+    const userNames = Object.keys(promptPresets).sort();
+    if (userNames.length) {
+        const $user = $('<optgroup label="내 프리셋"></optgroup>');
+        userNames.forEach(name => $user.append($('<option>').val(name).text(name)));
+        $select.append($user);
+    }
 }
 
 promptPresets = loadPresets();
@@ -489,7 +576,7 @@ function buildChatHistoryText(context, textToTranslate, messageId = -1) {
         if (!msg || !msg.mes) continue;
 
         const speaker = msg.is_user ? (context.name1 || 'User') : (context.name2 || 'Character');
-        historyParts.push(`${speaker}: ${msg.mes}`);
+        historyParts.push(`${speaker}: ${stripCodeForContext(msg.mes)}`);
     }
 
     return historyParts.join('\n\n');
@@ -601,27 +688,110 @@ function buildContextMessages(context, textToTranslate, messageId = -1) {
         }
     }
 
-    messages.push({ role: 'system', content: systemContent });
-
     if (settings.includeChatHistory && settings.historyCount > 0 && !usedChatHistoryMacro) {
-        const chat = context.chat || [];
-        const endIdx = messageId >= 0 ? messageId : chat.length;
-        const startIdx = Math.max(0, endIdx - settings.historyCount);
-
-        for (let i = startIdx; i < endIdx; i++) {
-            const msg = chat[i];
-            if (!msg || !msg.mes) continue;
-
-            const role = msg.is_user ? 'user' : 'assistant';
-            messages.push({ role, content: msg.mes });
+        const historyText = buildChatHistoryText(context, textToTranslate, messageId);
+        if (historyText) {
+            // 대화 턴으로 넣으면 모델이 번역 대신 롤플을 이어가는 경우가 있어 참고 자료로 첨부
+            systemContent += `\n\n[Previous conversation - reference only, do not translate]\n${historyText}`;
         }
     }
+
+    messages.push({ role: 'system', content: systemContent });
 
     const translatePrompt = replaceMacros(settings.translatePrompt, context, textToTranslate, messageId);
     const translateRequest = `${translatePrompt}\n\n${textToTranslate}`;
     messages.push({ role: 'user', content: translateRequest });
 
     return messages;
+}
+
+// === 코드 블록 / HTML 보호 ===
+// JS-Slash-Runner 등이 렌더링하는 코드블록·HTML이 번역 중 깨지지 않도록 플레이스홀더로 치환
+const FENCE_REGEX = /(^|\n)([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n[ \t]*\3[ \t]*(?=\n|$)/g;
+const OPEN_FENCE_REGEX = /(^|\n)([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*$/;
+const HTML_BLOCK_REGEXES = [
+    /<!DOCTYPE[\s\S]*?<\/html>/gi,
+    /<html\b[\s\S]*?<\/html>/gi,
+    /<script\b[\s\S]*?<\/script>/gi,
+    /<style\b[\s\S]*?<\/style>/gi,
+];
+const PLACEHOLDER_REGEX = /\[\[\s*CODE[_\s-]?(\d+)\s*\]\]/gi;
+
+function protectCodeBlocks(text) {
+    const blocks = [];
+    if (!settings.protectCode || !text) return { text, blocks };
+
+    const keep = (block) => `[[CODE_${blocks.push(block) - 1}]]`;
+
+    let result = String(text).replace(FENCE_REGEX, (m, lead, indent) => lead + keep(m.slice(lead.length)));
+    // 닫히지 않은 코드블록(스트리밍 중단 등)은 끝까지 보호
+    result = result.replace(OPEN_FENCE_REGEX, (m, lead) => {
+        blocks.openIndex = blocks.length;
+        return lead + keep(m.slice(lead.length));
+    });
+    for (const re of HTML_BLOCK_REGEXES) {
+        result = result.replace(re, (m) => `\n${keep(m)}\n`);
+    }
+    return { text: result, blocks };
+}
+
+function restoreCodeBlocks(text, blocks) {
+    if (!blocks.length) return text;
+    const used = new Set();
+    const openIndex = blocks.openIndex;
+    // 빈 줄 정리는 코드 복원 전에 (코드 내부는 건드리지 않음)
+    let result = String(text).replace(/\n{3,}/g, '\n\n').replace(PLACEHOLDER_REGEX, (m, idx, offset, str) => {
+        const i = Number(idx);
+        if (blocks[i] === undefined || used.has(i) || i === openIndex) return '';
+        used.add(i);
+        // 코드블록 펜스는 줄 시작에 있어야 마크다운이 인식하므로 앞뒤 개행 보장
+        const before = offset > 0 && str[offset - 1] !== '\n' ? '\n' : '';
+        const nextChar = str[offset + m.length];
+        const after = nextChar !== undefined && nextChar !== '\n' ? '\n' : '';
+        return before + blocks[i] + after;
+    });
+    // 모델이 빠뜨린 블록은 원래 순서대로 끝에 붙임
+    const missing = blocks.map((b, i) => (used.has(i) || i === openIndex ? null : b)).filter(Boolean);
+    // 닫히지 않은 코드블록은 뒤 내용을 전부 삼키므로 항상 맨 끝에
+    if (openIndex !== undefined) missing.push(blocks[openIndex]);
+    if (missing.length) {
+        result = `${result.trimEnd()}\n\n${missing.join('\n\n')}`;
+    }
+    return result;
+}
+
+// 번역문을 텍스트 / 코드 구간으로 분리 (접기·원문병기 모드용)
+function splitCodeSegments(text) {
+    const segments = [];
+    const source = String(text ?? '');
+    const re = new RegExp(FENCE_REGEX.source, 'g');
+    let last = 0;
+    let m;
+    const pushText = (t) => { if (t.trim()) segments.push({ type: 'text', content: t }); };
+    while ((m = re.exec(source)) !== null) {
+        const start = m.index + m[1].length;
+        pushText(source.slice(last, start));
+        segments.push({ type: 'code', content: m[0].slice(m[1].length) });
+        last = re.lastIndex;
+    }
+    const rest = source.slice(last);
+    const open = rest.match(OPEN_FENCE_REGEX);
+    if (open) {
+        const start = open.index + open[1].length;
+        pushText(rest.slice(0, start));
+        segments.push({ type: 'code', content: rest.slice(start) });
+    } else {
+        pushText(rest);
+    }
+    return segments;
+}
+
+// 히스토리/참조용 텍스트에서 코드블록 제거 (토큰 절약 + 혼동 방지)
+function stripCodeForContext(text) {
+    if (!settings.protectCode || !text) return text;
+    let result = String(text).replace(FENCE_REGEX, '$1[code omitted]').replace(OPEN_FENCE_REGEX, '$1[code omitted]');
+    for (const re of HTML_BLOCK_REGEXES) result = result.replace(re, '[code omitted]');
+    return result;
 }
 
 // 사용할 API/모델 결정
@@ -719,7 +889,12 @@ async function callLLMAPI(textToTranslate, messageId = -1) {
         throw new Error(`${apiToUse.toUpperCase()} API 키가 설정되지 않았습니다.`);
     }
 
-    const messages = buildContextMessages(context, textToTranslate, messageId);
+    const protectedText = protectCodeBlocks(textToTranslate);
+    if (protectedText.blocks.length && !protectedText.text.replace(PLACEHOLDER_REGEX, '').trim()) {
+        // 코드만 있는 메시지는 번역할 게 없음
+        return textToTranslate;
+    }
+    const messages = buildContextMessages(context, protectedText.text, messageId);
 
     if (settings.prefillEnabled && settings.prefillContent) {
         messages.push({ role: 'assistant', content: settings.prefillContent });
@@ -752,7 +927,11 @@ async function callLLMAPI(textToTranslate, messageId = -1) {
         }
 
         const data = await response.json();
-        return extractTranslationResult(data, apiToUse);
+        let result = extractTranslationResult(data, apiToUse);
+        if (settings.prefillEnabled && settings.prefillContent && result.startsWith(settings.prefillContent)) {
+            result = result.substring(settings.prefillContent.length).trim();
+        }
+        return restoreCodeBlocks(result, protectedText.blocks);
     } catch (error) {
         console.error('LLM번역기+: API 호출 실패', error);
         throw error;
@@ -862,16 +1041,25 @@ function formatTranslation(original, translation) {
     switch (settings.displayMode) {
         case 'replace':
             return translation;
-        case 'both':
-            return `<div class="bw-translation-block">
+        case 'both': {
+            // 코드블록은 HTML 박스 밖에 원본 그대로 두어야 JS-Slash-Runner 등이 정상 렌더링함
+            const segments = splitCodeSegments(translation);
+            const hasCode = segments.some(seg => seg.type === 'code');
+            const textOnly = segments.filter(seg => seg.type === 'text').map(seg => seg.content.trim()).join('\n\n');
+            const originalText = hasCode ? stripCodeForContext(original) : original;
+            const box = textOnly.trim() ? `<div class="bw-translation-block">
                 <div class="bw-translation-header">
                     <i class="fa-solid fa-language"></i> 번역
                 </div>
-                <div class="bw-translation-text">${escapeHtml(translation)}</div>
+                <div class="bw-translation-text">${escapeHtml(textOnly)}</div>
                 <div class="bw-original-text">
-                    <i class="fa-solid fa-file-lines"></i> 원문: ${escapeHtml(original)}
+                    <i class="fa-solid fa-file-lines"></i> 원문: ${escapeHtml(originalText)}
                 </div>
-            </div>`;
+            </div>` : '';
+            if (!hasCode) return box;
+            const codes = segments.filter(seg => seg.type === 'code').map(seg => seg.content);
+            return [box, ...codes].filter(Boolean).join('\n\n');
+        }
         case 'folded':
             return formatFoldedTranslation(original, translation);
         default:
@@ -880,6 +1068,21 @@ function formatTranslation(original, translation) {
 }
 
 function formatFoldedTranslation(original, translation) {
+    const transSegments = splitCodeSegments(translation);
+    if (transSegments.some(seg => seg.type === 'code')) {
+        // 코드블록은 접지 않고 원본 그대로, 텍스트 구간만 원문과 짝지어 접기
+        const origTexts = splitCodeSegments(original).filter(seg => seg.type === 'text').map(seg => seg.content);
+        let textIdx = 0;
+        return transSegments.map(seg => {
+            if (seg.type === 'code') return `\n\n${seg.content.trim()}\n\n`;
+            const orig = origTexts[textIdx++] ?? '';
+            return formatFoldedPlain(orig, seg.content);
+        }).join('');
+    }
+    return formatFoldedPlain(original, translation);
+}
+
+function formatFoldedPlain(original, translation) {
     const normalizeText = (text) => String(text ?? '').replace(/<br\s*\/?>/gi, '\n');
 
     const origParas = normalizeText(original).split(/\n\s*\n/).map(p => p.trim()).filter(p => p.length > 0);
@@ -1338,6 +1541,10 @@ function bindSettingsEvents() {
         updateModelList();
     });
 
+    $('#bw-protect-code').on('change', function() {
+        saveSettings({ protectCode: $(this).prop('checked') });
+    });
+
     $('#bw-api-model').on('change', function() {
         saveSettings({ apiModel: $(this).val() });
         updateCustomFieldsVisibility();
@@ -1642,7 +1849,8 @@ async function callLLMAPIForInput(textToTranslate) {
     ];
 
     const inputPrompt = replaceMacros(settings.inputTranslatePrompt, context, textToTranslate);
-    const translateRequest = `${inputPrompt}\n\n${textToTranslate}`;
+    const protectedInput = protectCodeBlocks(textToTranslate);
+    const translateRequest = `${inputPrompt}\n\n${protectedInput.text}`;
     messages.push({ role: 'user', content: translateRequest });
 
     if (settings.prefillEnabled && settings.prefillContent) {
@@ -1681,7 +1889,7 @@ async function callLLMAPIForInput(textToTranslate) {
             result = result.substring(settings.prefillContent.length).trim();
         }
 
-        return result;
+        return restoreCodeBlocks(result, protectedInput.blocks);
     } catch (error) {
         throw error;
     }
@@ -1740,6 +1948,7 @@ function loadSettingsUI() {
     $('#bw-prefill-content').val(settings.prefillContent || getDefaultSettings().prefillContent);
     $('#bw-show-input-btn').prop('checked', settings.showInputBtn || false);
     $('#bw-display-mode').val(settings.displayMode);
+    $('#bw-protect-code').prop('checked', settings.protectCode !== false);
     $('#bw-show-translate-btn').prop('checked', settings.showTranslateBtn);
     $('#bw-play-sound').prop('checked', settings.playSoundOnComplete || false);
 
